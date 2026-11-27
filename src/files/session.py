@@ -117,39 +117,61 @@ async def run_session(
 
     for i, gateway in enumerate(gateways):
         p1_dc = DataCenter(agent_folder, f"{ports[i]}_p1") if exportcsv else None
-        p1_ai = OmniAI(learner, buffers[i], exportcsv, p1_dc, deterministic, label=p1)
+        p1_ai = OmniAI(learner, buffers[i], exportcsv, p1_dc, deterministic, port=ports[i], label=p1)
         gateway.register_ai(p1, p1_ai)
 
         if self_play:
             p2_buffer = RolloutBuffer() if learn else None
             p2_dc = DataCenter(agent_folder, f"{ports[i]}_p2") if exportcsv else None
-            p2_ai = OmniAI(learner, p2_buffer, exportcsv, p2_dc, deterministic, label=p2_name)
+            p2_ai = OmniAI(learner, p2_buffer, exportcsv, p2_dc, deterministic, port=ports[i], label=p2_name)
             gateway.register_ai(p2_name, p2_ai)
 
     if validate:
         validation_port = 31000
         validation_gate = Gateway(host, validation_port)
         validation_network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
-        validation_ai = OmniAI(learner, None, False, None, deterministic=True, label=p1, eval_network=validation_network)
+        validation_ai = OmniAI(learner, None, False, None, deterministic=True, port=validation_port, label=p1, eval_network=validation_network)
         validation_gate.register_ai(p1, validation_ai)
 
         ports.append(validation_port)
 
+    validation_task = None
+
     try:
         c_manager.launch_clients(ports)
+
+        if validate:
+            validation_task = asyncio.create_task(
+                validation_loop(validation_gate, cfg, p1, c_manager, validation_port)
+            )
 
         corouts = []
 
         for gateway in gateways:
             corouts.append(gateway.run_game([cfg.character_one, cfg.character_two], [p1, p2_name], game_number=games))
 
-        if validate:
-            corouts.append(validation_gate.run_game([cfg.character_one, cfg.character_two], [p1, "MctsAi23i"], game_number=games))
-
         await asyncio.gather(*corouts)
 
     finally:
+        if validation_task is not None:
+            validation_task.cancel()
         c_manager.close_clients()
         if learn:
             log.info("Saving final checkpoint")
             learner.create_checkpoint()
+
+async def validation_loop(validation_gate, cfg, p1, c_manager, validation_port):
+    while True:
+        if c_manager.processes[validation_port].poll() is not None:
+            log.warning("Validation client has exited. Stopping validation.")
+            break
+
+        try:
+            await validation_gate.run_game([cfg.character_one, cfg.character_two], [p1, "MctsAi23i"], game_number=1)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("Validation crashed. Stopping validation.")
+            break
+
+        await asyncio.sleep(1)

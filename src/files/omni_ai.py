@@ -17,13 +17,14 @@ class OmniAI(AIInterface):
     Args:
     AIInterface: Interface class being inherited from pyftg
     """
-    def __init__(self, learner, buffer, exportcsv, data_center, deterministic, label="OmniAI", eval_network=None):
+    def __init__(self, learner, buffer, exportcsv, data_center, deterministic, port, label="OmniAI", eval_network=None):
         super().__init__()
 
         self.learner = learner
         self.buffer = buffer
         self.exportcsv = exportcsv
         self.deterministic = deterministic
+        self.port = port
         self.data_center = data_center
         self.label = label
         self.eval_network = eval_network
@@ -38,7 +39,7 @@ class OmniAI(AIInterface):
         return self.blind
 
     def initialize(self, game_data: GameData, player_number: bool):
-        log.info("%s Starting..", self.name())
+        log.info(f"{self.port} controller starting..")
         self.cc = CommandCenter()
         self.game_data = game_data
         self.key = Key()
@@ -55,7 +56,7 @@ class OmniAI(AIInterface):
         opp_max_hp = game_data.max_hps[self.opp_index]
 
         self.reward = Reward(self.player_num, player_max_hp, opp_max_hp, self.learner.cfg)
-        log.info("Exporting Data: %s", self.exportcsv)
+        log.info(f"{self.port} exporting daata: {self.exportcsv}")
         self._take_snapshot()
 
     def get_non_delay_frame_data(self, frame_data: FrameData):
@@ -112,7 +113,7 @@ class OmniAI(AIInterface):
         if round_end_reward is not None:
             if self.buffer is not None:
                 self.buffer.set_reward(round_end_reward, True)
-            log.info("Round end reward: %s", round_end_reward)
+            log.info(f"{self.port} round end reward: {round_end_reward}")
 
         player_hp = round_result.remaining_hps[self.player_index]
         opp_hp = round_result.remaining_hps[self.opp_index]
@@ -129,16 +130,15 @@ class OmniAI(AIInterface):
                 self.buffer.clear()   
                 
         self.reward.reset()
-        log.info("End of Round: %s", round_result)
+        log.info(f"{self.port} end of round: {round_result}")
 
         if self.exportcsv:
             date = self.data_center.export_data()
-            log.info("Successfully saved data for round on: %s", date)
 
         self._take_snapshot()
 
     def game_end(self):
-        log.info("End of Game: %s", self.game_counter)
+        log.info(f"{self.port} end of game: {self.game_counter}")
         self.game_counter += 1
 
     def close(self):
