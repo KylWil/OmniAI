@@ -17,7 +17,7 @@ class OmniAI(AIInterface):
     Args:
     AIInterface: Interface class being inherited from pyftg
     """
-    def __init__(self, learner, buffer, exportcsv, deterministic, data_center):
+    def __init__(self, learner, buffer, exportcsv, data_center, deterministic, eval_network=None):
         super().__init__()
 
         self.learner = learner
@@ -25,6 +25,7 @@ class OmniAI(AIInterface):
         self.exportcsv = exportcsv
         self.deterministic = deterministic
         self.data_center = data_center
+        self.eval_network = eval_network
 
         self.game_counter = 1
         self.blind = True
@@ -54,6 +55,7 @@ class OmniAI(AIInterface):
 
         self.reward = Reward(self.player_num, player_max_hp, opp_max_hp, self.learner.cfg)
         log.info("Exporting Data: %s", self.exportcsv)
+        self._take_snapshot()
 
     def get_non_delay_frame_data(self, frame_data: FrameData):
         self.nd_frame_data = frame_data
@@ -89,8 +91,12 @@ class OmniAI(AIInterface):
             if self.buffer is not None and reward is not None:
                 self.buffer.set_reward(reward, False)
 
-            with self.learner.lock:
-                index, logprob, value = self.learner.network.act(state=state, deterministic=self.deterministic)
+            if self.eval_network is not None:
+                index, logprob, value = self.eval_network.act(state=state, deterministic=self.deterministic)
+
+            else:
+                with self.learner.lock:
+                    index, logprob, value = self.learner.network.act(state=state, deterministic=self.deterministic)
 
             if self.buffer is not None:
                 self.buffer.add(state, index, logprob, value)
@@ -110,7 +116,10 @@ class OmniAI(AIInterface):
         player_hp = round_result.remaining_hps[self.player_index]
         opp_hp = round_result.remaining_hps[self.opp_index]
 
-        self.learner.log_round(player_hp, opp_hp)
+        if self.eval_network is not None:
+            self.learner.log_validation(player_hp, opp_hp, self.snapshot_step)
+        else:
+            self.learner.log_round(player_hp, opp_hp)
 
         if self.buffer is not None:
             if len(self.buffer) > 0:
@@ -125,9 +134,15 @@ class OmniAI(AIInterface):
             date = self.data_center.export_data()
             log.info("Successfully saved data for round on: %s", date)
 
+        self._take_snapshot()
+
     def game_end(self):
         log.info("End of Game: %s", self.game_counter)
         self.game_counter += 1
 
     def close(self):
         pass
+
+    def _take_snapshot(self):
+        if self.eval_network is not None:
+            self.snapshot_step = self.learner.snapshot(self.eval_network)

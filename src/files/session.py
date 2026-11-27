@@ -31,7 +31,8 @@ async def run_session(
                     learn: bool=False,
                     deterministic: bool=False,
                     nocuda=False,
-                    clients=1,):
+                    clients=1,
+                    novalidate=False):
     """
     Builds connection and gameplay information and runs a match.
     Requires DareFightingICE to be ran in pyftg mode.
@@ -49,6 +50,7 @@ async def run_session(
 
     agent_folder = Path(__file__).parent.parent.parent / "agents" / agent_name
     data_center = DataCenter(agent_folder)
+    validate = learn and not novalidate
 
     cfg = Config()
     encoder = StateEncoder()
@@ -115,10 +117,19 @@ async def run_session(
     ai_controllers = []
 
     for i in range(len(gateways)):
-        ai_controllers.append(OmniAI(learner, buffers[i], exportcsv, deterministic, data_center))
+        ai_controllers.append(OmniAI(learner, buffers[i], exportcsv, data_center, deterministic))
 
     for i in range(len(gateways)):
         gateways[i].register_ai(p1, ai_controllers[i])
+
+    if validate:
+        validation_port = 31000
+        validation_gate = Gateway(host, validation_port)
+        validation_network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
+        validation_ai = OmniAI(learner, None, False, data_center, deterministic=True, eval_network=validation_network)
+        validation_gate.register_ai(p1, validation_ai)
+
+        ports.append(validation_port)
 
     try:
         c_manager.launch_clients(ports)
@@ -127,6 +138,9 @@ async def run_session(
 
         for gateway in gateways:
             corouts.append(gateway.run_game([cfg.character_one, cfg.character_two], [p1, p2], game_number=games))
+
+        if validate:
+            corouts.append(validation_gate.run_game([cfg.character_one, cfg.character_two], [p1, "MctsAi23i"], game_number=games))
 
         await asyncio.gather(*corouts)
 

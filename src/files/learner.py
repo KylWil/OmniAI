@@ -29,7 +29,7 @@ class Learner():
         with self.lock:
             learning_stats = self.ppo.update(self.network, self.buffer)
 
-        self.update_counter += 1
+            self.update_counter += 1
 
         for key, value in learning_stats.items():
             self.tb_writer.add_scalar(key, value, self.update_counter)
@@ -50,3 +50,17 @@ class Learner():
         self.tb_writer.add_scalar("round/win", 1 if player_hp > opp_hp else 0, self.round_counter)
         self.tb_writer.add_scalar("round/hp_diff", player_hp - opp_hp, self.round_counter)
         self.tb_writer.flush()
+
+    def log_validation(self, player_hp, opp_hp, step):
+        if self.tb_writer is None:
+            return
+
+        self.tb_writer.add_scalar("eval/win", 1 if player_hp > opp_hp else 0, step)
+        self.tb_writer.add_scalar("eval/hp_diff", player_hp - opp_hp, step)
+        self.tb_writer.flush()
+
+    def snapshot(self, target):
+        with self.lock:
+            target.load_state_dict(self.network.state_dict())
+
+            return self.update_counter
