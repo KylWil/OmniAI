@@ -49,8 +49,9 @@ async def run_session(
     """
 
     agent_folder = Path(__file__).parent.parent.parent / "agents" / agent_name
-    data_center = DataCenter(agent_folder)
     validate = learn and not novalidate
+    self_play = (p1 == p2)
+    p2_name = f"{p2}_2" if self_play else p2
 
     cfg = Config()
     encoder = StateEncoder()
@@ -114,19 +115,22 @@ async def run_session(
     learner = Learner(ppo, network, update_counter, round_counter, tb_writer,
                       checkpoint_manager, cfg, encoder)
 
-    ai_controllers = []
+    for i, gateway in enumerate(gateways):
+        p1_dc = DataCenter(agent_folder, f"{ports[i]}_p1") if exportcsv else None
+        p1_ai = OmniAI(learner, buffers[i], exportcsv, p1_dc, deterministic, label=p1)
+        gateway.register_ai(p1, p1_ai)
 
-    for i in range(len(gateways)):
-        ai_controllers.append(OmniAI(learner, buffers[i], exportcsv, data_center, deterministic))
-
-    for i in range(len(gateways)):
-        gateways[i].register_ai(p1, ai_controllers[i])
+        if self_play:
+            p2_buffer = RolloutBuffer() if learn else None
+            p2_dc = DataCenter(agent_folder, f"{ports[i]}_p2") if exportcsv else None
+            p2_ai = OmniAI(learner, p2_buffer, exportcsv, p2_dc, deterministic, label=p2_name)
+            gateway.register_ai(p2_name, p2_ai)
 
     if validate:
         validation_port = 31000
         validation_gate = Gateway(host, validation_port)
         validation_network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
-        validation_ai = OmniAI(learner, None, False, data_center, deterministic=True, eval_network=validation_network)
+        validation_ai = OmniAI(learner, None, False, None, deterministic=True, label=p1, eval_network=validation_network)
         validation_gate.register_ai(p1, validation_ai)
 
         ports.append(validation_port)
@@ -137,7 +141,7 @@ async def run_session(
         corouts = []
 
         for gateway in gateways:
-            corouts.append(gateway.run_game([cfg.character_one, cfg.character_two], [p1, p2], game_number=games))
+            corouts.append(gateway.run_game([cfg.character_one, cfg.character_two], [p1, p2_name], game_number=games))
 
         if validate:
             corouts.append(validation_gate.run_game([cfg.character_one, cfg.character_two], [p1, "MctsAi23i"], game_number=games))
@@ -146,3 +150,6 @@ async def run_session(
 
     finally:
         c_manager.close_clients()
+        if learn:
+            log.info("Saving final checkpoint")
+            learner.create_checkpoint()

@@ -39,8 +39,11 @@ class Learner():
         log.info("Network Updated")
 
         if self.update_counter % self.cfg.checkpoint_every == 0:
-            self.checkpoint_manager.create_new_checkpoint(self.update_counter, self.round_counter, self.network, self.ppo.optimizer)
+            self.create_checkpoint()
             log.info("Checkpoint %s saved", self.update_counter)
+
+    def create_checkpoint(self):
+        self.checkpoint_manager.create_new_checkpoint(self.update_counter, self.round_counter, self.network, self.ppo.optimizer)
 
     def log_round(self, player_hp, opp_hp):
         if self.tb_writer is None:

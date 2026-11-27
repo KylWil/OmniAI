@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 @app.command()
 def start(
         a1: Annotated[Optional[str], typer.Option(help="Player 1 AI")] = "OmniAI",
-        a2: Annotated[Optional[str], typer.Option(help="Player 2 AI")] = "MctsAi23i",
+        a2: Annotated[Optional[str], typer.Option(help="Player 2 AI")] = "OmniAI",
         games: Annotated[Optional[int], typer.Option(help="Number of Rounds")] = 1,
         exportcsv: Annotated[Optional[bool], typer.Option(help="Collect and Save Round Data to a csv file")] = False,
         learn: Annotated[Optional[bool], typer.Option(help="Trains agent's network")] = False,

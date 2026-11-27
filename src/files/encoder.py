@@ -35,27 +35,27 @@ class StateEncoder():
                 params.extend(self._norm_onehot(value, **kwargs))
         return params
 
-    def encode(self, frame_data):
+    def encode(self, frame_data, player_index):
         """
         Normalizes the game state values. Changing the order or content of this class
         WILL disable training of an existing model. Updates should be only made for new models.
         """
         # Do not change order or content of normalization if you intend to continue training of an existing model.
 
-        char1_data = frame_data.character_data[0].to_dict()
-        char2_data = frame_data.character_data[1].to_dict()
+        self_data = frame_data.character_data[player_index].to_dict()
+        opp_data = frame_data.character_data[1 - player_index].to_dict()
         frame_data = frame_data.to_dict()
         state_array = []
 
-        # Character 1 State
-        attack_dict = char1_data["attack_data"]
-        state_array.extend(self._normalize_data(char1_data, param.CHAR_PARAMS))
+        # Own State
+        attack_dict = self_data["attack_data"]
+        state_array.extend(self._normalize_data(self_data, param.CHAR_PARAMS))
         state_array.extend(self._normalize_data(attack_dict, param.ATTACK_PARAMS))
         state_array.extend(self._normalize_data(attack_dict["current_hit_area"], param.HIT_AREA_PARAMS))
 
-        # Character 2 State
-        attack_dict = char2_data["attack_data"]
-        state_array.extend(self._normalize_data(char2_data, param.CHAR_PARAMS))
+        # Opponent State
+        attack_dict = opp_data["attack_data"]
+        state_array.extend(self._normalize_data(opp_data, param.CHAR_PARAMS))
         state_array.extend(self._normalize_data(attack_dict, param.ATTACK_PARAMS))
         state_array.extend(self._normalize_data(attack_dict["current_hit_area"], param.HIT_AREA_PARAMS))
 

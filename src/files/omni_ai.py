@@ -17,7 +17,7 @@ class OmniAI(AIInterface):
     Args:
     AIInterface: Interface class being inherited from pyftg
     """
-    def __init__(self, learner, buffer, exportcsv, data_center, deterministic, eval_network=None):
+    def __init__(self, learner, buffer, exportcsv, data_center, deterministic, label="OmniAI", eval_network=None):
         super().__init__()
 
         self.learner = learner
@@ -25,13 +25,14 @@ class OmniAI(AIInterface):
         self.exportcsv = exportcsv
         self.deterministic = deterministic
         self.data_center = data_center
+        self.label = label
         self.eval_network = eval_network
 
         self.game_counter = 1
         self.blind = True
 
     def name(self) -> str:
-        return self.__class__.__name__
+        return self.label
 
     def is_blind(self) -> bool:
         return self.blind
@@ -76,9 +77,9 @@ class OmniAI(AIInterface):
             return
 
         if self.exportcsv:
-            self.data_center.add_char_data(char_data = self.frame_data.get_character(True))
+            self.data_center.add_char_data(char_data = self.frame_data.get_character(self.player_num))
 
-        state = self.learner.encoder.encode(self.frame_data)
+        state = self.learner.encoder.encode(self.frame_data, self.player_index)
 
         if self.cc.get_skill_flag():
             self.key = self.cc.get_skill_key()
@@ -118,7 +119,7 @@ class OmniAI(AIInterface):
 
         if self.eval_network is not None:
             self.learner.log_validation(player_hp, opp_hp, self.snapshot_step)
-        else:
+        elif self.player_index == 0:
             self.learner.log_round(player_hp, opp_hp)
 
         if self.buffer is not None:
