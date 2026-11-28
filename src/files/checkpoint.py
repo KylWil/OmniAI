@@ -17,14 +17,14 @@ class CheckpointManager():
         latest = max(checkpoints, key=self._checkpoint_number)
         return torch.load(latest, map_location=device)
 
-    def create_new_checkpoint(self, count, rounds, network, optimizer):
+    def create_new_checkpoint(self, update_count, round_count, network, optimizer):
         self.agents_folder.mkdir(parents=True, exist_ok=True)
         save_dict = {
             "network": network.state_dict(),
             "optimizer": optimizer.state_dict(),
-            "count": count,
-            "rounds": rounds
+            "update_count": update_count,
+            "round_count": round_count
         }
 
-        f = self.agents_folder / f"ckpt_{count}.pt"
+        f = self.agents_folder / f"ckpt_{update_count}.pt"
         torch.save(save_dict, f)

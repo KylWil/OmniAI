@@ -32,7 +32,7 @@ class ActorCritic(nn.Module):
     @torch.no_grad()
     def critic_value(self, state):
         x = torch.as_tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)
-        nil, value = self.forward(x)
+        _, value = self.forward(x)
         return value.squeeze(0)
 
     def evaluate_actions(self, states: torch.Tensor, actions: torch.Tensor):

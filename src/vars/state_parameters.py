@@ -37,7 +37,3 @@ HIT_AREA_PARAMS = [
 GAME_PARAMS = [
     ("current_frame_number", "minmax", {"minval":0, "maxval":3600}),
 ]
-
-CUSTOM_PARAMS = [
-    ("action", "onehot", {"num_classes":8}),
-]

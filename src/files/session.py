@@ -23,16 +23,14 @@ from src.vars.state_parameters import STATE_DIM
 log = logging.getLogger(__name__)
 
 async def run_session(
-                    p1: str,
-                    p2: str, 
-                    games: int, 
-                    exportcsv: bool,
                     agent_name: str,
+                    games: int, 
+                    export: bool,
                     learn: bool=False,
                     deterministic: bool=False,
                     nocuda=False,
                     clients=1,
-                    novalidate=False):
+                    mirror=False):
     """
     Builds connection and gameplay information and runs a match.
     Requires DareFightingICE to be ran in pyftg mode.
@@ -47,23 +45,35 @@ async def run_session(
     cuda: Use GPU for training
     character: Character to train the agent on
     """
-
-    agent_folder = Path(__file__).parent.parent.parent / "agents" / agent_name
-    validate = learn and not novalidate
-    self_play = (p1 == p2)
-    p2_name = f"{p2}_2" if self_play else p2
-
+    device = torch.device('cuda' if torch.cuda.is_available() and not nocuda else 'cpu')
+    network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
     cfg = Config()
     encoder = StateEncoder()
 
-    host = os.environ.get("SERVER_HOST", "127.0.0.1")
+    agent_root = Path(__file__).parent.parent.parent / "agents"
+    agent_folder = agent_root / agent_name.lower().strip()
 
+    checkpoint_manager = CheckpointManager(agent_folder)
+    checkpoint = checkpoint_manager.load_latest_checkpoint(device)
+
+    log_dir = agent_folder / "client_logs"
+    log_dir.mkdir(exist_ok=True, parents=True)
+    c_manager = ClientManager(learn, log_dir, "127.0.0.1")
+
+    opp_name = f"{agent_name}_2" if mirror else "MctsAi23i"
+
+    host = os.environ.get("SERVER_HOST", "127.0.0.1")
     port_base = 31400
     port_range = list(range(clients))
     ports = [x + port_base for x in port_range]
-
+    
     gateways = []
     buffers = []
+    ppo = None
+    tb_writer = None
+
+    # Warms up GPU library to avoid action delays during play
+    network.act(torch.zeros(STATE_DIM))
 
     for port in ports:
         gateways.append(Gateway(host, port))
@@ -72,36 +82,18 @@ async def run_session(
         else:
             buffers.append(None)
 
-    device = torch.device('cuda' if torch.cuda.is_available() and not nocuda else 'cpu')
-    network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
-    checkpoint_manager = CheckpointManager(agent_folder)
-    checkpoint = checkpoint_manager.load_latest_checkpoint(device)
-
-    log_dir = agent_folder / "client_logs"
-    log_dir.mkdir(exist_ok=True, parents=True)
-
-    c_manager = ClientManager(learn, log_dir, "127.0.0.1")
-
     if checkpoint is not None:
         network.load_state_dict(checkpoint["network"])
-        log.info("Checkpoint %s loaded", checkpoint["count"])
-
+        log.info(f"Checkpoint {checkpoint["update_count"]} loaded")
     else:
         log.info("No checkpoint found, using untrained network.")
 
-    # Warms up GPU library to avoid action delays during play
-    network.act(torch.zeros(STATE_DIM))
-
     if checkpoint:
-        update_counter = checkpoint.get("count", 0)
-        round_counter = checkpoint.get("rounds", 0)
+        update_counter = checkpoint.get("update_count", 0)
+        round_counter = checkpoint.get("round_count", 0)
     else:
         update_counter = 0
         round_counter = 0
-    
-    ppo = None
-    tb_writer = None
-
 
     if learn:
         ppo = PPO(network, cfg)
@@ -116,22 +108,22 @@ async def run_session(
                       checkpoint_manager, cfg, encoder)
 
     for i, gateway in enumerate(gateways):
-        p1_dc = DataCenter(agent_folder, f"{ports[i]}_p1") if exportcsv else None
-        p1_ai = OmniAI(learner, buffers[i], exportcsv, p1_dc, deterministic, port=ports[i], label=p1)
-        gateway.register_ai(p1, p1_ai)
+        p1_dc = DataCenter(agent_folder, f"{ports[i]}_p1") if export else None
+        p1_ai = OmniAI(learner, buffers[i], export, p1_dc, deterministic, port=ports[i], label=agent_name)
+        gateway.register_ai(agent_name, p1_ai)
 
-        if self_play:
+        if mirror:
             p2_buffer = RolloutBuffer() if learn else None
-            p2_dc = DataCenter(agent_folder, f"{ports[i]}_p2") if exportcsv else None
-            p2_ai = OmniAI(learner, p2_buffer, exportcsv, p2_dc, deterministic, port=ports[i], label=p2_name)
-            gateway.register_ai(p2_name, p2_ai)
+            p2_dc = DataCenter(agent_folder, f"{ports[i]}_p2") if export else None
+            p2_ai = OmniAI(learner, p2_buffer, export, p2_dc, deterministic, port=ports[i], label=opp_name)
+            gateway.register_ai(opp_name, p2_ai)
 
-    if validate:
+    if mirror and learn:
         validation_port = 31000
         validation_gate = Gateway(host, validation_port)
         validation_network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
-        validation_ai = OmniAI(learner, None, False, None, deterministic=True, port=validation_port, label=p1, eval_network=validation_network)
-        validation_gate.register_ai(p1, validation_ai)
+        validation_ai = OmniAI(learner, None, False, None, deterministic=True, port=validation_port, label=agent_name, eval_network=validation_network)
+        validation_gate.register_ai(agent_name, validation_ai)
 
         ports.append(validation_port)
 
@@ -140,15 +132,15 @@ async def run_session(
     try:
         c_manager.launch_clients(ports)
 
-        if validate:
+        if mirror and learn:
             validation_task = asyncio.create_task(
-                validation_loop(validation_gate, cfg, p1, c_manager, validation_port)
+                validation_loop(validation_gate, cfg, agent_name, c_manager, validation_port)
             )
 
         corouts = []
 
         for gateway in gateways:
-            corouts.append(gateway.run_game([cfg.character_one, cfg.character_two], [p1, p2_name], game_number=games))
+            corouts.append(gateway.run_game([cfg.character_one, cfg.character_two], [agent_name, opp_name], game_number=games))
 
         await asyncio.gather(*corouts)
 

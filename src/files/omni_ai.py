@@ -56,7 +56,7 @@ class OmniAI(AIInterface):
         opp_max_hp = game_data.max_hps[self.opp_index]
 
         self.reward = Reward(self.player_num, player_max_hp, opp_max_hp, self.learner.cfg)
-        log.info(f"{self.port} exporting daata: {self.exportcsv}")
+        log.info(f"{self.port} exporting data: {self.exportcsv}")
         self._take_snapshot()
 
     def get_non_delay_frame_data(self, frame_data: FrameData):
