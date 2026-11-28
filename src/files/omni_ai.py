@@ -17,7 +17,9 @@ class OmniAI(AIInterface):
     Args:
     AIInterface: Interface class being inherited from pyftg
     """
-    def __init__(self, learner, buffer, exportcsv, data_center, deterministic, port, label="OmniAI", eval_network=None):
+    def __init__(self,
+                learner,
+                buffer, exportcsv, data_center, deterministic, port, label="OmniAI", eval_network=None):
         super().__init__()
 
         self.learner = learner
@@ -41,7 +43,6 @@ class OmniAI(AIInterface):
     def initialize(self, game_data: GameData, player_number: bool):
         log.info(f"{self.port} controller starting..")
         self.cc = CommandCenter()
-        self.game_data = game_data
         self.key = Key()
         self.player_num = player_number
 
@@ -60,12 +61,11 @@ class OmniAI(AIInterface):
         self._take_snapshot()
 
     def get_non_delay_frame_data(self, frame_data: FrameData):
-        self.nd_frame_data = frame_data
+        pass
 
     def get_information(self, frame_data: FrameData, is_control: bool):
         self.frame_data = frame_data
         self.cc.set_frame_data(frame_data, self.player_num)
-        self.is_control = is_control
 
     def get_screen_data(self, screen_data: ScreenData):
         pass
@@ -133,7 +133,7 @@ class OmniAI(AIInterface):
         log.info(f"{self.port} end of round: {round_result}")
 
         if self.exportcsv:
-            date = self.data_center.export_data()
+            self.data_center.export_data()
 
         self._take_snapshot()
 

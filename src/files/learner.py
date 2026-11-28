@@ -7,7 +7,7 @@ log = logging.getLogger(__name__)
 
 class Learner():
     def __init__(self, ppo, network, update_counter, 
-                 round_counter, tb_writer, checkpoint_manager, cfg, encoder):
+                 round_counter, tb_writer, checkpoint_manager, cfg, encoder, mirror):
         self.ppo = ppo
         self.network = network
         self.update_counter = update_counter
@@ -16,6 +16,7 @@ class Learner():
         self.checkpoint_manager = checkpoint_manager
         self.cfg = cfg
         self.encoder = encoder
+        self.mirror = mirror
 
         self.buffer = RolloutBuffer()
         self.lock = threading.Lock()
@@ -43,7 +44,7 @@ class Learner():
             log.info("Checkpoint %s saved", self.update_counter)
 
     def create_checkpoint(self):
-        self.checkpoint_manager.create_new_checkpoint(self.update_counter, self.round_counter, self.network, self.ppo.optimizer)
+        self.checkpoint_manager.create_new_checkpoint(self.update_counter, self.round_counter, self.network, self.ppo.optimizer, self.mirror)
 
     def log_round(self, player_hp, opp_hp):
         if self.tb_writer is None:

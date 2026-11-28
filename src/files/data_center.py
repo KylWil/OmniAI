@@ -1,5 +1,4 @@
 import datetime
-from pathlib import Path
 
 import pandas as pd
 
@@ -38,8 +37,6 @@ class DataCenter():
         df.to_csv(full_output_path, index=False, encoding="utf-8")
 
         self._flush_data()
-
-        return file_prefix
 
     def _flush_data(self):
         self.char_history = []

@@ -29,12 +29,6 @@ class ActorCritic(nn.Module):
         logprob = dist.log_prob(action)
         return action.item(), logprob.squeeze(0), value.squeeze(0)
 
-    @torch.no_grad()
-    def critic_value(self, state):
-        x = torch.as_tensor(state, dtype=torch.float32, device=self.device).unsqueeze(0)
-        _, value = self.forward(x)
-        return value.squeeze(0)
-
     def evaluate_actions(self, states: torch.Tensor, actions: torch.Tensor):
         logits, values = self.forward(states)
         dist = Categorical(logits=logits)

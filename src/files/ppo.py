@@ -9,14 +9,14 @@ class PPO:
         self.config = config
         self.optimizer = torch.optim.Adam(agent.parameters(), lr=config.lr)
 
-    def update(self, agent, buffer):
+    def update(self, buffer):
         policy_loss_list = []
         value_loss_list = []
         entropy_list = []
 
-        for epoch in range(self.config.k_epochs):
-            for batch in buffer.get_minibatches(self.config.minibatch_size, agent.device):
-                logprobs, values, entropy = agent.evaluate_actions(batch.states, batch.actions)
+        for _ in range(self.config.k_epochs):
+            for batch in buffer.get_minibatches(self.config.minibatch_size, self.agent.device):
+                logprobs, values, entropy = self.agent.evaluate_actions(batch.states, batch.actions)
 
                 ratio = torch.exp(logprobs - batch.old_logprobs)
 
@@ -38,7 +38,7 @@ class PPO:
 
                 self.optimizer.zero_grad()
                 loss.backward()
-                nn.utils.clip_grad_norm_(agent.parameters(), self.config.max_grad_norm)
+                nn.utils.clip_grad_norm_(self.agent.parameters(), self.config.max_grad_norm)
                 self.optimizer.step()
 
                 policy_loss_list.append(policy_loss.item())

@@ -58,7 +58,7 @@ async def run_session(
 
     log_dir = agent_folder / "client_logs"
     log_dir.mkdir(exist_ok=True, parents=True)
-    c_manager = ClientManager(learn, log_dir, "127.0.0.1")
+    c_manager = ClientManager(learn, log_dir)
 
     opp_name = f"{agent_name}_2" if mirror else "MctsAi23i"
 
@@ -83,6 +83,12 @@ async def run_session(
             buffers.append(None)
 
     if checkpoint is not None:
+        if learn:
+            cp_is_mirror = checkpoint["is_mirror"]
+            mirror_match = (mirror and cp_is_mirror) or (not mirror and not cp_is_mirror)
+            if not mirror_match:
+                raise TypeError("Mirror launch parameter does not match trained agent's previous training")
+
         network.load_state_dict(checkpoint["network"])
         log.info(f"Checkpoint {checkpoint["update_count"]} loaded")
     else:
@@ -105,7 +111,7 @@ async def run_session(
         tb_writer = tensorboard.SummaryWriter(runs_folder)
 
     learner = Learner(ppo, network, update_counter, round_counter, tb_writer,
-                      checkpoint_manager, cfg, encoder)
+                      checkpoint_manager, cfg, encoder, mirror)
 
     for i, gateway in enumerate(gateways):
         p1_dc = DataCenter(agent_folder, f"{ports[i]}_p1") if export else None

@@ -5,12 +5,11 @@ import time
 from pathlib import Path
 
 class ClientManager():
-    def __init__(self, learn, log_dir, host):
+    def __init__(self, learn, log_dir):
         self.client_dir =  Path(__file__).resolve().parent.parent.parent / "FightingICE7.1"
         self.os = platform.system()
         self.learn = learn
         self.log_dir = log_dir
-        self.host = host
         self.processes = {}
         self.log_files = {}
 
