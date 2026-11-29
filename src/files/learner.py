@@ -28,7 +28,7 @@ class Learner():
             return
 
         with self.lock:
-            learning_stats = self.ppo.update(self.network, self.buffer)
+            learning_stats = self.ppo.update(self.buffer)
 
             self.update_counter += 1
 
