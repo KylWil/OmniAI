@@ -12,10 +12,16 @@ warn() { echo "WARNING: $*" >&2; }
 
 # ---------- Prerequisites (fail fast) ----------
 
-java -version >/dev/null 2>&1 || die "Java not found. Please install Java first."
 [ -f requirements.txt ] || die "requirements.txt not found next to this script."
 command -v curl  >/dev/null 2>&1 || die "curl not found. Install it (e.g. sudo apt install curl)."
 command -v unzip >/dev/null 2>&1 || die "unzip not found. Install it (e.g. sudo apt install unzip)."
+command -v tar   >/dev/null 2>&1 || die "tar not found. Install it (e.g. sudo apt install tar)."
+
+case "$(uname -m)" in
+  x86_64|amd64)  ARCH="amd64"; JRE_ARCH="x64" ;;
+  aarch64|arm64) ARCH="arm64"; JRE_ARCH="aarch64" ;;
+  *) die "Unsupported CPU architecture: $(uname -m)" ;;
+esac
 
 if ! command -v uv >/dev/null 2>&1; then
   echo "Installing uv..."
@@ -120,6 +126,24 @@ if [ "$BACKEND" = "auto" ]; then
   fi
 fi
 
+# ---------- Portable Java 21 runtime ----------
+# FightingICE.jar is compiled for Java 21. A private copy is kept in .jre so
+# the user doesn't need Java installed and their system Java is never touched.
+
+JAVA="$PWD/.jre/bin/java"
+
+if [ ! -x "$JAVA" ]; then
+  echo "Downloading Java 21 runtime..."
+  curl -fL -o "jre.tar.gz" \
+    "https://api.adoptium.net/v3/binary/latest/21/ga/linux/$JRE_ARCH/jre/hotspot/normal/eclipse" \
+    || die "Java download failed."
+  rm -rf .jre
+  mkdir -p .jre
+  tar -xzf "jre.tar.gz" -C .jre --strip-components=1 || die "Java extraction failed."
+  rm -f "jre.tar.gz"
+fi
+"$JAVA" -version >/dev/null 2>&1 || die "Portable Java is not working. Delete the .jre folder and re-run."
+
 # ---------- FightingICE ----------
 
 BASE="https://github.com/TeamFightingICE/FightingICE/releases/download/v7.1"
@@ -135,12 +159,6 @@ rm -f "DareFightingICE-7.1.zip" "resource-7.1.zip"
 
 cd "FightingICE7.1" || die "FightingICE7.1 folder not found."
 
-case "$(uname -m)" in
-  x86_64|amd64)  ARCH="amd64" ;;
-  aarch64|arm64) ARCH="arm64" ;;
-  *) die "Unsupported CPU architecture: $(uname -m)" ;;
-esac
-
 NATIVES="./lib/lwjgl/natives/linux/$ARCH"
 [ -d "$NATIVES" ] || die "LWJGL natives not found at $NATIVES (this release may not support linux/$ARCH)."
 
@@ -152,7 +170,7 @@ write_launcher() {  # $1 = filename, $2 = extra args
   cat > "$1" <<EOF
 #!/usr/bin/env bash
 cd "\$(dirname "\$0")"
-exec java -cp "$CP" Main --limithp 400 400 --grey-bg --pyftg-mode $2
+exec ../.jre/bin/java -cp "$CP" Main --limithp 400 400 --grey-bg --pyftg-mode $2
 EOF
   chmod +x "$1"
 }

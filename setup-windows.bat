@@ -5,7 +5,6 @@ cd /d "%~dp0"
 
 :: ---------- Prerequisites (fail fast) ----------
 
-where java >nul 2>&1 || (echo Java not found. Please install Java first. & pause & exit /b 1)
 if not exist "requirements.txt" (echo requirements.txt not found next to this script. & pause & exit /b 1)
 
 where uv >nul 2>&1
@@ -43,6 +42,20 @@ if "%GPU%"=="amd" (
 
 uv pip install --python "%PY%" -r requirements.txt || (echo Package install failed. & pause & exit /b 1)
 
+:: ---------- Portable Java 21 runtime ----------
+:: FightingICE.jar is compiled for Java 21. A private copy is kept in .jre so
+:: the user doesn't need Java installed and their system Java is never touched.
+
+if not exist ".jre\bin\java.exe" (
+  echo Downloading Java 21 runtime...
+  curl -fL -o "jre.zip" "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse" || (echo Java download failed. & pause & exit /b 1)
+  if exist ".jre" rmdir /s /q ".jre"
+  mkdir ".jre"
+  tar -xf "jre.zip" -C ".jre" --strip-components=1 || (echo Java extraction failed. & pause & exit /b 1)
+  del /f /q "jre.zip" 2>nul
+)
+".jre\bin\java.exe" -version >nul 2>&1 || (echo Portable Java is not working. Delete the .jre folder and re-run. & pause & exit /b 1)
+
 :: ---------- FightingICE ----------
 
 set "BASE=https://github.com/TeamFightingICE/FightingICE/releases/download/v7.1"
@@ -62,13 +75,15 @@ del /f /q "run-linux-amd64.sh" "run-macos-arm64.sh" "run-windows-amd64.bat" 2>nu
 
 (
   echo @ECHO OFF
-  echo java -cp FightingICE.jar;./lib/*;./lib/lwjgl/*;./lib/lwjgl/natives/windows/amd64/*;./lib/grpc/*; Main --limithp 400 400 --grey-bg --pyftg-mode
+  echo cd /d "%%~dp0"
+  echo "..\.jre\bin\java.exe" -cp FightingICE.jar;./lib/*;./lib/lwjgl/*;./lib/lwjgl/natives/windows/amd64/*;./lib/grpc/*; Main --limithp 400 400 --grey-bg --pyftg-mode
   echo pause
 ) > "run-windows.bat"
 
 (
   echo @ECHO OFF
-  echo java -cp FightingICE.jar;./lib/*;./lib/lwjgl/*;./lib/lwjgl/natives/windows/amd64/*;./lib/grpc/*; Main --limithp 400 400 --grey-bg --pyftg-mode --input-sync --headless-mode
+  echo cd /d "%%~dp0"
+  echo "..\.jre\bin\java.exe" -cp FightingICE.jar;./lib/*;./lib/lwjgl/*;./lib/lwjgl/natives/windows/amd64/*;./lib/grpc/*; Main --limithp 400 400 --grey-bg --pyftg-mode --input-sync --headless-mode
   echo pause
 ) > "run-windows-headless.bat"
 

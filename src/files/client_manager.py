@@ -14,12 +14,29 @@ class ClientManager():
         log_dir: Directory to save client logs.
     """
     def __init__(self, learn, log_dir):
-        self.client_dir =  Path(__file__).resolve().parent.parent.parent / "FightingICE7.1"
+        root_dir = Path(__file__).resolve().parent.parent.parent
+        self.client_dir = root_dir / "FightingICE7.1"
         self.os = platform.system()
+        self.java = self._find_java(root_dir)
         self.learn = learn
         self.log_dir = log_dir
         self.processes = {}
         self.log_files = {}
+
+    def _find_java(self, root_dir):
+        """
+        Locates the portable Java runtime installed by the setup script. \
+        Falls back to the system's java if the portable runtime is missing.
+
+        Args:
+            root_dir: Project root directory containing the .jre folder.
+
+        Returns:
+            str: Path to the java executable.
+        """
+        exe = "java.exe" if self.os == "Windows" else "java"
+        portable = root_dir / ".jre" / "bin" / exe
+        return str(portable) if portable.exists() else "java"
 
     def launch_clients(self, ports):
         """
@@ -56,7 +73,7 @@ class ClientManager():
         ])
 
         cmd = [
-            "java", "-cp", classpath, "Main",
+            self.java, "-cp", classpath, "Main",
             "--limithp", "400", "400",
             "--grey-bg",
             "--pyftg-mode",

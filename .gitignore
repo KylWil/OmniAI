@@ -1,6 +1,7 @@
 # Directories
 
 .venv/
+.jre/
 round_data/
 __pycache__/
 .pytest_cache/
