@@ -148,7 +148,7 @@ async def run_session(
         validation_port = 31000
         validation_gate = Gateway(host, validation_port)
         validation_network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
-        validation_ai = OmniAI(learner, None, False, None, deterministic=True,
+        validation_ai = OmniAI(learner, None, None, deterministic=True,
                                port=validation_port, label="validation", eval_network=validation_network, validation=True)
         validation_gate.register_ai(agent_name, validation_ai)
 

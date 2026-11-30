@@ -110,7 +110,7 @@ class OmniAI(AIInterface):
             return
 
         if self.data_center is not None:
-            self.data_center.add_char_dataa(char_data = self.frame_data.get_character(self.player_num))
+            self.data_center.add_char_data(char_data = self.frame_data.get_character(self.player_num))
 
         state = self.learner.encoder.encode(self.frame_data, self.player_index)
 
