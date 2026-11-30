@@ -4,8 +4,16 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-class Config:
+class Config():
+    """
+    Reads and loads from config.cfg in ~/OmniAI. Sets hyperparameters, \
+    learn batching, and game characters. Initializes defaults and then attempts \
+    to load sanitized variables from the config. Falls back to default values \
+    if there are invalid inputs.
+    """
     def __init__(self):
+        #######################################################################
+        # Default config values
         self.character_one = "GARNET"
         self.character_two = "GARNET"
 
@@ -25,6 +33,7 @@ class Config:
         self.entropy_coef = 0.01
         self.value_coef = 0.5
         self.max_grad_norm = 0.5
+        #######################################################################
 
         self.valid_characters = ["GARNET", "ZEN", "LUD", "NEZ"]
 
@@ -32,6 +41,9 @@ class Config:
         self._load_config()
 
     def _load_config(self):
+        """
+        Reads and attempts to load config settings safely.
+        """
         with open(self.config_path, "r", encoding="utf-8") as file:
             for line in file:
                 if (line.strip().startswith("#")) or not line.rstrip():

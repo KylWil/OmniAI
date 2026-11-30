@@ -1,4 +1,6 @@
-STATE_DIM = 65
+"""
+Stores state schema and state dimensions.
+"""
 
 CHAR_PARAMS = [
     ("hp", "minmax", {"minval":0, "maxval":400}),
@@ -37,3 +39,5 @@ HIT_AREA_PARAMS = [
 GAME_PARAMS = [
     ("current_frame_number", "minmax", {"minval":0, "maxval":3600}),
 ]
+
+STATE_DIM = 65

@@ -1,3 +1,7 @@
+"""
+Stores game actions and collection size.
+"""
+
 ACTIONS = [
     "FORWARD_WALK",
     "DASH",
