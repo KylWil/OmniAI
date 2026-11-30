@@ -131,13 +131,13 @@ async def run_session(
     # Registers an AI controller and DataCenter to each gateway for primary and mirrored agents
     for i, gateway in enumerate(gateways):
         p1_dc = DataCenter(agent_folder, f"{ports[i]}_p1") if export else None
-        p1_ai = OmniAI(learner, buffers[i], export, p1_dc, deterministic, port=ports[i], label=agent_name)
+        p1_ai = OmniAI(learner, buffers[i], p1_dc, deterministic, port=ports[i], label=agent_name)
         gateway.register_ai(agent_name, p1_ai)
 
         if mirror:
             p2_buffer = RolloutBuffer() if learn else None
             p2_dc = DataCenter(agent_folder, f"{ports[i]}_p2") if export else None
-            p2_ai = OmniAI(learner, p2_buffer, export, p2_dc, deterministic,
+            p2_ai = OmniAI(learner, p2_buffer, p2_dc, deterministic,
                            port=ports[i], label=opp_name, primary=False)
             gateway.register_ai(opp_name, p2_ai)
     ###########################################################################
