@@ -32,19 +32,22 @@ async def run_session(
                     clients=1,
                     mirror=False):
     """
-    Builds connection and gameplay information and runs a match.
-    Requires DareFightingICE to be ran in pyftg mode.
+    Temp
 
     Args:
-    p1: Name of player 1 agent
-    p2: Name of player 2 agent
-    game_num: Number of matches to play
-    savedata: Flag for exporting match information for player 1 to a CSV
-    randomaction: Instructs the agent to use random actions
-    learn: Flags the system to train the agent
-    cuda: Use GPU for training
-    character: Character to train the agent on
+        agent_name: Name of agent, controls storage directory.
+        games: Number of games that the system will play.
+        export: If True, exports round data to agents folder.
+        learn: If True, trains agent's network and saves checkpoints to agents folder.
+        deterministic: If True, instead of sampling, the agent uses the strict best action. \
+        Exclusive with learn.
+        nocuda: If True, disables GPU training.
+        clients: Number of parallel training clients. Network trains off shared buffer.
+        mirror: If True, enables agent to train against a copy of itself.
     """
+
+    ###########################################################################
+    # Initializes necessary variables and class objects
     device = torch.device('cuda' if torch.cuda.is_available() and not nocuda else 'cpu')
     network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
     cfg = Config()
@@ -71,17 +74,24 @@ async def run_session(
     buffers = []
     ppo = None
     tb_writer = None
+    ###########################################################################
 
     # Warms up GPU library to avoid action delays during play
     network.act(torch.zeros(STATE_DIM))
 
+    ###########################################################################
+    # Creating gateways and buffers for each client
     for port in ports:
         gateways.append(Gateway(host, port))
         if learn:
             buffers.append(RolloutBuffer())
         else:
             buffers.append(None)
+    ###########################################################################
 
+    ###########################################################################
+    # Existing checkpoint check
+    # Additionally checks that mirror setting matches continued training
     if checkpoint is not None:
         if learn:
             cp_is_mirror = checkpoint["is_mirror"]
@@ -91,16 +101,18 @@ async def run_session(
 
         network.load_state_dict(checkpoint["network"])
         log.info(f"Checkpoint {checkpoint["update_count"]} loaded")
-    else:
-        log.info("No checkpoint found, using untrained network.")
-
-    if checkpoint:
         update_counter = checkpoint.get("update_count", 0)
         round_counter = checkpoint.get("round_count", 0)
     else:
         update_counter = 0
         round_counter = 0
+        log.info("No checkpoint found, using untrained network.")
+    ###########################################################################
 
+    log.info(f"Exporting data: {export}")
+
+    ###########################################################################
+    # Instantiating learning loop and tensorboard if the system is learning
     if learn:
         ppo = PPO(network, cfg)
         if checkpoint is not None:
@@ -109,10 +121,14 @@ async def run_session(
         runs_folder = agent_folder / "tensorboard"
         runs_folder.mkdir(exist_ok=True, parents=True)
         tb_writer = tensorboard.SummaryWriter(runs_folder)
+    ###########################################################################
 
+    # Grouping objects shared by each client
     learner = Learner(ppo, network, update_counter, round_counter, tb_writer,
                       checkpoint_manager, cfg, encoder, mirror)
 
+    ###########################################################################
+    # Registers an AI controller and DataCenter to each gateway for primary and mirrored agents
     for i, gateway in enumerate(gateways):
         p1_dc = DataCenter(agent_folder, f"{ports[i]}_p1") if export else None
         p1_ai = OmniAI(learner, buffers[i], export, p1_dc, deterministic, port=ports[i], label=agent_name)
@@ -121,33 +137,39 @@ async def run_session(
         if mirror:
             p2_buffer = RolloutBuffer() if learn else None
             p2_dc = DataCenter(agent_folder, f"{ports[i]}_p2") if export else None
-            p2_ai = OmniAI(learner, p2_buffer, export, p2_dc, deterministic, port=ports[i], label=opp_name)
+            p2_ai = OmniAI(learner, p2_buffer, export, p2_dc, deterministic,
+                           port=ports[i], label=opp_name, primary=False)
             gateway.register_ai(opp_name, p2_ai)
+    ###########################################################################
 
+    ###########################################################################
+    # Creates a validation client if training with self-play
     if mirror and learn:
         validation_port = 31000
         validation_gate = Gateway(host, validation_port)
         validation_network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
-        validation_ai = OmniAI(learner, None, False, None, deterministic=True, port=validation_port, label=agent_name, eval_network=validation_network)
+        validation_ai = OmniAI(learner, None, False, None, deterministic=True,
+                               port=validation_port, label="validation", eval_network=validation_network, validation=True)
         validation_gate.register_ai(agent_name, validation_ai)
 
         ports.append(validation_port)
+    ###########################################################################
 
     validation_task = None
 
+    ###########################################################################
+    # Launching clients and connecting AI controllers. Kills clients on program exit
     try:
         c_manager.launch_clients(ports)
-
         if mirror and learn:
             validation_task = asyncio.create_task(
-                validation_loop(validation_gate, cfg, agent_name, c_manager, validation_port)
+                _validation_loop(validation_gate, cfg, agent_name, c_manager, validation_port)
             )
 
         corouts = []
-
         for gateway in gateways:
-            corouts.append(gateway.run_game([cfg.character_one, cfg.character_two], [agent_name, opp_name], game_number=games))
-
+            corouts.append(gateway.run_game([cfg.character_one, cfg.character_two],
+                                            [agent_name, opp_name], game_number=games))
         await asyncio.gather(*corouts)
 
     finally:
@@ -157,15 +179,27 @@ async def run_session(
         if learn:
             log.info("Saving final checkpoint")
             learner.create_checkpoint()
+    ###########################################################################
 
-async def validation_loop(validation_gate, cfg, p1, c_manager, validation_port):
+async def _validation_loop(validation_gate, cfg, agent_name, c_manager, validation_port):
+    """
+    Launches asynchronous validation client loop.
+
+    Args:
+        validation_gate: Gateway object for validation client.
+        cfg: Global config.
+        agent_name: Name of primary agent.
+        c_manager: Client manager, housing all active client processes.
+        validation_port: Connection port for the validation client. 
+    """
+
     while True:
         if c_manager.processes[validation_port].poll() is not None:
             log.warning("Validation client has exited. Stopping validation.")
             break
 
         try:
-            await validation_gate.run_game([cfg.character_one, cfg.character_two], [p1, "MctsAi23i"], game_number=1)
+            await validation_gate.run_game([cfg.character_one, cfg.character_two], [agent_name, "MctsAi23i"], game_number=1)
         except asyncio.CancelledError:
             raise
         except Exception:

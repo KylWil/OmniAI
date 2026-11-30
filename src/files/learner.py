@@ -6,6 +6,23 @@ from src.files.buffer import RolloutBuffer
 log = logging.getLogger(__name__)
 
 class Learner():
+    """
+    Purposed with grouping all variables and class objects shared by OmniAI
+    AI controllers.
+
+    Args:
+        ppo: PPO object responsible for updating the neural network.
+        network: The neural network for the primary agent.
+        update_counter: Neural network's update count.
+        round_counter: Neural network's round's played count.
+        tb_writer: SummaryWriter object for writing to TensorBoard.
+        checkpoint_manager: CheckpointManager object for handling, loading, \
+        and creating checkpoints.
+        cfg: Global user config.
+        encoder: StateEncoder object responsible for translating game state \
+        to be fed into the network.
+        mirror: Boolean flag to determine if the system is training with self-play.
+    """
     def __init__(self, ppo, network, update_counter, 
                  round_counter, tb_writer, checkpoint_manager, cfg, encoder, mirror):
         self.ppo = ppo
@@ -22,6 +39,15 @@ class Learner():
         self.lock = threading.Lock()
 
     def submit(self, buffer):
+        """
+        Appends buffer arg to master learning buffer. Triggers training
+        from master buffer if exceeding buffer cap. Writes learning stats
+        to TensorBoard graphs if training.
+
+        Args:
+            buffer: RolloutBuffer object containing a batch of frame slices to \
+            train on.
+        """
         self.buffer.extend(buffer)
 
         if len(self.buffer) < self.cfg.n_steps:
@@ -44,9 +70,23 @@ class Learner():
             log.info("Checkpoint %s saved", self.update_counter)
 
     def create_checkpoint(self):
-        self.checkpoint_manager.create_new_checkpoint(self.update_counter, self.round_counter, self.network, self.ppo.optimizer, self.mirror)
+        """
+        Creates a new checkpoint with the CheckpointManager attribute.
+        """
+        self.checkpoint_manager.create_new_checkpoint(self.update_counter,
+                                                      self.round_counter,
+                                                      self.network,
+                                                      self.ppo.optimizer,
+                                                      self.mirror)
 
     def log_round(self, player_hp, opp_hp):
+        """
+        Writes round information to TensorBoard graphs.
+
+        Args:
+            player_hp: Primary agent's health at end of round.
+            opp_hp: Secondary agent's health at end of round.
+        """
         if self.tb_writer is None:
             return
         
@@ -56,6 +96,10 @@ class Learner():
         self.tb_writer.flush()
 
     def log_validation(self, player_hp, opp_hp, step):
+        """
+        Writes evaluation information to TensorBoard graphs. Used for validation
+        client.
+        """
         if self.tb_writer is None:
             return
 
@@ -64,6 +108,15 @@ class Learner():
         self.tb_writer.flush()
 
     def snapshot(self, target):
+        """
+        Loads snapshot of current network into target arg.
+
+        Args:
+            target: ActorCritic object used for validation.
+
+        Returns:
+            int: Current update counter of network.
+        """
         with self.lock:
             target.load_state_dict(self.network.state_dict())
 

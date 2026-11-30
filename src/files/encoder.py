@@ -13,17 +13,51 @@ class StateEncoder():
         pass
 
     def _norm_minmax(self, value, minval, maxval):
+        """
+        Normalizes numerical values to a 0-1 scale.
+
+        Args:
+            value: Value to be normalized.
+            minval: Minimum possible value for value arg.
+            maxval: Maximum possible value for value arg.
+
+        Returns:
+            float: Normalized value.
+        """
         return (value - minval) / (maxval - minval)
 
     def _norm_bool(self, value: bool):
+        """
+        Converts boolean values to floats 0 or 1.
+
+        Args:
+            value: Boolean value to be converted.
+
+        Returns:
+            float: Float version of boolean value arg.
+        """
         return float(value)
 
     def _norm_onehot(self, value, num_classes):
+        """
+        Normalizes categorical data into a list of zeroes with exactly one 1
+        to represent the category selection, i.e. [0,0,0,0,1].
+
+        Args:
+            value: Index of a list to represent the categorical value.
+            num_classes: Number of items in the categorical list.
+
+        Returns:
+            list[int]: Zeroed list with a 1 in the value's categorical index.
+        """
         vec = [0] * num_classes
         vec[value] = 1.0
         return vec
 
     def _normalize_data(self, data, schema):
+        """
+        
+        """
         params = []
         for field, method, kwargs in schema:
             value = data[field]
