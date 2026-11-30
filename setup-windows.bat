@@ -3,6 +3,10 @@ setlocal
 
 cd /d "%~dp0"
 
+:: Copy packages instead of hardlinking them from uv's cache. Hardlinks fail
+:: in OneDrive-synced folders (os error 396) and across drives.
+set "UV_LINK_MODE=copy"
+
 :: ---------- Prerequisites (fail fast) ----------
 
 if not exist "requirements.txt" (echo requirements.txt not found next to this script. & pause & exit /b 1)
