@@ -74,7 +74,6 @@ This project is open source and covered under the MIT open-source license. See L
 
 ## Acknowledgments
 
-Inspiration, code snippets, etc.
 * [OpenAI Five](https://openai.com/index/openai-five/)
 * [FightingICE team from Ritsumeikan University](https://www.ice.ci.ritsumei.ac.jp/~ftgaic/)
 * [DareFightingICE](https://github.com/TeamFightingICE)
