@@ -62,8 +62,9 @@ def start(
     max_client_count = min(cpu_max_client_count, mem_max_client_count)
 
     if clients > max_client_count:   
-        log.info(f"Your system supports a maximum of {max_client_count} clients. \
-                 Setting client count to {max_client_count}. Check README for information on client caps.")
+        log.info(f"Your system supports a maximum of {max_client_count} clients.")
+        log.info(f"Setting client count to {max_client_count}. Check README for information on client caps.")
+
         clients = max_client_count
     ###########################################################################
     
