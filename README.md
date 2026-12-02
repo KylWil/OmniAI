@@ -39,13 +39,13 @@ Use launch flags to change the behavior of the program
 ### Example Usage
 
 #### Training
-Run "python main.py --name AwesomeAI --learn --clients 5 --games 50"
+* Run "python main.py --name AwesomeAI --learn --clients 5 --games 50"
 
 #### Playing
-Run "python main.py --name AwesomeAI"
+* Run "python main.py --name AwesomeAI"
 
 #### Observing Learning Stats
-Open the [tensorboard](#tensorboard) graphs
+* Open the [tensorboard](#tensorboard) graphs
 
 ## TensorBoard
 
