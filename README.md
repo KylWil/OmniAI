@@ -6,26 +6,10 @@ OmniAI is a training environment for the game DareFightingICE. It offers a Proxi
 
 ## Getting Started
 
-### External Dependencies
-
-* [DareFightingICE v7.1](https://github.com/TeamFightingICE/FightingICE/releases/tag/v7.1)
-* [JDK 21](https://www.oracle.com/java/technologies/downloads/#java21)
-* [Python v3.12.13](https://www.python.org/downloads/release/python-31213/)
-
-### Python Packages
-
-* numpy v2.5.4
-* pandas v3.1.0
-* pyftg v2.3
-* tensorboard v2.20.0
-* torch (requires specific installation based on hardware)
-* typer v0.27.3
-
 ### Installing
 
-1. Install JDK 21 (Required to run DareFightingICE)
-2. Clone the project repo or download it from [GitHub](https://github.com/KylWil/OmniAI/archive/refs/heads/main.zip)
-3. Navigate to the project folder and run the setup script associated with your operating system (setup-windows.bat or setup-linux.sh)
+1. Clone the project repo or download it from [GitHub](https://github.com/KylWil/OmniAI/archive/refs/heads/main.zip)
+2. Navigate to the project folder and run the setup script associated with your operating system (setup-windows.bat or setup-linux.sh)
 
 ## Executing program
 
@@ -63,6 +47,51 @@ If the setup scripts fail, you can manually install the following requirements t
 * Install the packages found in the requirements.txt file found in the repo to your virtual environment
 
 Contact me [@KylWil](https://github.com/KylWil) if you have any further questions.
+
+## Dependencies
+
+### External
+
+* [DareFightingICE v7.1](https://github.com/TeamFightingICE/FightingICE/releases/tag/v7.1)
+* [JDK 21](https://www.oracle.com/java/technologies/downloads/#java21)
+* [Python v3.12.13](https://www.python.org/downloads/release/python-31213/)
+
+### Python Packages
+
+- absl-py v.2.5.1
+- annotated-doc v.0.0.5
+- colorama v.0.4.6
+- filelock v.4.2.4
+- fsspec v.2026.9.0
+- grpcio v.1.62.3
+- grpcio-tools v.1.62.3
+- Jinja2 v.3.1.6
+- Markdown v.3.11.2
+- markdown-it-py v.4.2.0
+- MarkupSafe v.3.0.4
+- mdurl v.0.1.2
+- mpmath v.1.3.0
+- networkx v.3.7
+- numpy v.2.5.4
+- packaging v.26.3
+- pandas v.3.1.0
+- pillow v.13.0.0
+- protobuf v.4.25.9
+- psutil v.7.2.2
+- pyftg v.2.3
+- Pygments v.2.21.0
+- python-dateutil v.3.0.0
+- rich v.15.0.0
+- setuptools v.80.9.0
+- shellingham v.1.5.4
+- six v.1.17.0
+- sympy v.1.14.0
+- tensorboard v.2.20.0
+- tensorboard-data-server v.0.7.2
+- typer v.0.27.3
+- typing_extensions v.4.16.0
+- tzdata v.2026.5
+- Werkzeug v.3.1.9
 
 ## Authors
 
