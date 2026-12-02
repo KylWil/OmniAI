@@ -6,7 +6,7 @@ OmniAI is a training environment for the game DareFightingICE. It offers a Proxi
 
 ## Getting Started
 
-### Installing
+### Installation
 
 1. Clone the project repo or download it from [GitHub](https://github.com/KylWil/OmniAI/archive/refs/heads/main.zip)
 2. Navigate to the project folder and run the setup script associated with your operating system (setup-windows.bat or setup-linux.sh)
@@ -27,7 +27,23 @@ OmniAI is a training environment for the game DareFightingICE. It offers a Proxi
 * --mirror: Enables self-play training. The agent will compete against itself and both sides will contribute to training. When resuming training, mirror setting must match first session's setting. The system defaults to playing against DareFightingICE's prepackaged MctsAi23i. Defaults to False. Ex. --mirror
 * --novalidate: Disables training validation client. Defaults to False. Ex. --novalidate
 
-### TensorBoard Graphs
+## TensorBoard
+
+### Usage
+
+From the project root folder, run tensorboard --logdir=agents/[agentname]/tensorboard
+The terminal will host a webpage for the graphs at http://localhost:6006/
+Smoothing scalar helps visualize average values from the graphs
+
+### Cards
+
+* entropy: Measures entropy generated from the PPO algorithm over time
+* eval/hp_diff: Measures the health difference between the two characters at rounds end. Measurement taken from validation client
+* eval/win: Measures the win rate of your agent. Measurement taken from validation client
+* policy_loss: Measures the policy loss from the PPO algorithm over time
+* round/hp_diff: Measures the health difference between the two character at rounds end. Measurement taken from training clients
+* round/win: Measures the win rate of your agent. Measurement taken from training clients
+* value_loss: Measures the value loss from the PPO algorithm over time
 
 ## Help
 
@@ -40,6 +56,7 @@ If the setup scripts fail, you can manually install the following requirements t
 * Extract resource into the DareFightingICE folder
 * Modify the launch script in the DareFightingICE folder to include --headless-mode and --input-sync for training
 * Install the packages found in the requirements.txt file found in the repo to your virtual environment
+* Install the torch python package
 
 Contact me [@KylWil](https://github.com/KylWil) if you have any further questions.
 
