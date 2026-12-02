@@ -2,7 +2,7 @@
 
 ## Description
 
-OmniAI is a training environment for the game DareFightingICE.
+OmniAI is a training environment for the game DareFightingICE. It trains agents with reinforcement learning using the proximal policy optimization algorithm. The system handles both training and playing agents against themselves or the prepackaged DareFightingICE MctsAi23i agent. Learning stats and agent behavior are provided through TensorBoard graphs and raw round data exporting. Agent behavior modification can be achieved through modifying config.cfg. OmniAI aims to be a simple to install and use program through a one-click installation and descriptive launch commands.
 
 ## Getting Started
 
