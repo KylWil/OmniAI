@@ -15,24 +15,44 @@ OmniAI is a training environment for the game DareFightingICE. It offers a Proxi
 
 ### Launching the Program
 
+From the project root, ensure that your terminal has activated the Python virtual environment
+* Windows
+  * ~/.venv/Scripts/activate
+* Linux
+  * source .venv/bin/activate
+
+Launch the program from the program root with "python main.py"  
+Use launch flags to change the behavior of the program
+
 ### Launch Flags
 
 * --name: (REQUIRED) Name of your agent. Used to name agent directory and continue training between sessions. Ex. --name AwesomeAI
 * --games: Declares how many games the system will play. Defaults to 1. Ex. --games 20
 * --export: Exports frame data from each round played into a .csv file located in the agent's round_data directory. Defaults to False. Ex. --export
-* --learn: Train's agent's neural network. Untrained networks will default to a fresh neural network. Defaults to False. Ex. --learn
+* --learn: Train's agent's neural network. Untrained networks will default to a fresh neural network. Runs clients in headless mode. Defaults to False. Ex. --learn
 * --deterministic: (EXCLUSIVE WITH --learn) Instructs the agent to use strictly the best action instead of sampling top actions. Defaults to False. Ex. --deterministic
 * --nocuda: Disables GPU training. Defaults to False. Ex. --nocuda
 * --clients: Number of game clients the system will run in parallel. When learn is enabled, each client will contribute to the agent's learning. Number of additional clients is hard capped to 1 per 2 CPU cores or 1 per 2gb of available RAM, whichever is lower. Defaults to 1. Ex. --clients 10
 * --mirror: Enables self-play training. The agent will compete against itself and both sides will contribute to training. When resuming training, mirror setting must match first session's setting. The system defaults to playing against DareFightingICE's prepackaged MctsAi23i. Defaults to False. Ex. --mirror
 * --novalidate: Disables training validation client. Defaults to False. Ex. --novalidate
 
+### Example Usage
+
+#### Training
+Run "python main.py --name AwesomeAI --learn --clients 5 --games 50"
+
+#### Playing
+Run "python main.py --name AwesomeAI"
+
+#### Observing Learning Stats
+Open the [tensorboard](#tensorboard) graphs
+
 ## TensorBoard
 
 ### Usage
 
-From the project root folder, run tensorboard --logdir=agents/[agentname]/tensorboard
-The terminal will host a webpage for the graphs at http://localhost:6006/
+From the project root folder, run "tensorboard --logdir=agents/[agentname]/tensorboard"  
+The terminal will host a webpage for the graphs at http://localhost:6006/  
 Smoothing scalar helps visualize average values from the graphs
 
 ### Cards
