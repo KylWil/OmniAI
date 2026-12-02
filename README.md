@@ -2,7 +2,7 @@
 
 ## Description
 
-OmniAI is a training environment for the game DareFightingICE. It offers a Proximal Policy Optimization (PPO) reinforcement learning (RL) training algorithm, state data CSV exporting, and training data tracking and analysis.
+OmniAI is a training environment for the game DareFightingICE.
 
 ## Getting Started
 
@@ -28,13 +28,17 @@ Use launch flags to change the behavior of the program
 
 * --name: (REQUIRED) Name of your agent. Used to name agent directory and continue training between sessions. Ex. --name AwesomeAI
 * --games: Declares how many games the system will play. Defaults to 1. Ex. --games 20
-* --export: Exports frame data from each round played into a .csv file located in the agent's round_data directory. Defaults to False. Ex. --export
+* --[export](#data-export): Exports frame data from each round played into a .csv file located in the agent's round_data directory. Defaults to False. Ex. --export
 * --learn: Train's agent's neural network. Untrained networks will default to a fresh neural network. Runs clients in headless mode. Defaults to False. Ex. --learn
 * --deterministic: (EXCLUSIVE WITH --learn) Instructs the agent to use strictly the best action instead of sampling top actions. Defaults to False. Ex. --deterministic
 * --nocuda: Disables GPU training. Defaults to False. Ex. --nocuda
 * --clients: Number of game clients the system will run in parallel. When learn is enabled, each client will contribute to the agent's learning. Number of additional clients is hard capped to 1 per 2 CPU cores or 1 per 2gb of available RAM, whichever is lower. Defaults to 1. Ex. --clients 10
 * --mirror: Enables self-play training. The agent will compete against itself and both sides will contribute to training. When resuming training, mirror setting must match first session's setting. The system defaults to playing against DareFightingICE's prepackaged MctsAi23i. Defaults to False. Ex. --mirror
 * --novalidate: Disables training validation client. Defaults to False. Ex. --novalidate
+
+### Data Export
+
+The export launch flag will save frame data from individual rounds in .csv format located in ~/agents/[youragent]/round_data. The file's first row contains descriptive headers, with each subsequent row being a set of raw data from a frame, in chronological order. This data can be processed to find insights in the agent's behavior.
 
 ### Example Usage
 
