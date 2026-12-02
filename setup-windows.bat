@@ -93,8 +93,7 @@ del /f /q "run-linux-amd64.sh" "run-macos-arm64.sh" "run-windows-amd64.bat" 2>nu
 
 echo.
 echo Setup complete. To activate the Python environment, run this from the project folder:
-echo   PowerShell:      .\.venv\Scripts\Activate.ps1
-echo   Command Prompt:  .venv\Scripts\activate.bat
+echo   PowerShell:      .venv/Scripts/activate
 
 exit /b 0
 
