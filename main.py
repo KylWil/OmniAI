@@ -22,7 +22,8 @@ def start(
         deterministic: Annotated[Optional[bool], typer.Option(help="Agent uses determined best move")] = False,
         nocuda: Annotated[Optional[bool], typer.Option(help="Disables GPU training")] = False,
         clients: Annotated[Optional[int], typer.Option(help="Number of parallel training clients")] = 1,
-        mirror: Annotated[Optional[bool], typer.Option(help="Enables agent to train against itself")] = False):
+        mirror: Annotated[Optional[bool], typer.Option(help="Enables agent to train against itself")] = False,
+        novalidate: Annotated[Optional[bool], typer.Option(help="Disables validation client")] = False):
     """
     Entry point to launch system. Controls variables through launch parameters.
     """
@@ -52,7 +53,8 @@ def start(
     cpu_max_client_count = (cpu_count or 2) // 2
     mem_max_client_count = available_mem // MEM_PER_CLIENT
 
-    if mirror and learn: # Clearing a client spot for the validation client
+    # Clearing a client spot for the validation client
+    if learn and not novalidate:
         cpu_max_client_count -= 1
         mem_max_client_count -= 1
     
@@ -68,7 +70,7 @@ def start(
         clients = max_client_count
     ###########################################################################
     
-    asyncio.run(run_session(name, games, export, learn, deterministic, nocuda, clients, mirror))
+    asyncio.run(run_session(name, games, export, learn, deterministic, nocuda, clients, mirror, novalidate))
 
 if __name__ == '__main__':
     set_logging(log_level=DEBUG)

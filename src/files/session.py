@@ -30,7 +30,8 @@ async def run_session(
                     deterministic: bool=False,
                     nocuda=False,
                     clients=1,
-                    mirror=False):
+                    mirror=False,
+                    novalidate=False):
     """
     Temp
 
@@ -44,6 +45,7 @@ async def run_session(
         nocuda: If True, disables GPU training.
         clients: Number of parallel training clients. Network trains off shared buffer.
         mirror: If True, enables agent to train against a copy of itself.
+        novalidate: Disables validation client.
     """
 
     ###########################################################################
@@ -52,6 +54,7 @@ async def run_session(
     network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
     cfg = Config()
     encoder = StateEncoder()
+    validate = learn and not novalidate
 
     agent_root = Path(__file__).parent.parent.parent / "agents"
     agent_folder = agent_root / agent_name.lower().strip()
@@ -143,8 +146,8 @@ async def run_session(
     ###########################################################################
 
     ###########################################################################
-    # Creates a validation client if training with self-play
-    if mirror and learn:
+    # Creates a validation client when training, unless disabled with --novalidate
+    if validate:
         validation_port = 31000
         validation_gate = Gateway(host, validation_port)
         validation_network = ActorCritic(STATE_DIM, ACTIONS_DIM, device)
@@ -161,7 +164,7 @@ async def run_session(
     # Launching clients and connecting AI controllers. Kills clients on program exit
     try:
         c_manager.launch_clients(ports)
-        if mirror and learn:
+        if validate:
             validation_task = asyncio.create_task(
                 _validation_loop(validation_gate, cfg, agent_name, c_manager, validation_port)
             )
