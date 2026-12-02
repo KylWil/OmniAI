@@ -11,28 +11,23 @@ OmniAI is a training environment for the game DareFightingICE. It offers a Proxi
 1. Clone the project repo or download it from [GitHub](https://github.com/KylWil/OmniAI/archive/refs/heads/main.zip)
 2. Navigate to the project folder and run the setup script associated with your operating system (setup-windows.bat or setup-linux.sh)
 
-## Executing program
+## Usage
 
-### Training an agent
+### Launching the Program
 
-1. Open a terminal and navigate to the OmniAI project folder
-2. Launch the game client located at ~/OmniAI/FightingICE7.1/run-YOUROS-headless(.bat for windows, .sh for linux)
-3. Open a terminal and navigate to the OmniAI project folder
-4. Ensure the virtual environment is activated. (./.venv/Scripts/activate.ps1 for windows // source .venv/bin/activate for linux)
-5. Run the command: python main.py --learn --games x (where x is the desired amount of games to train for)
+### Launch Flags
 
-### Playing an agent
+* --name: (REQUIRED) Name of your agent. Used to name agent directory and continue training between sessions. Ex. --name AwesomeAI
+* --games: Declares how many games the system will play. Defaults to 1. Ex. --games 20
+* --export: Exports frame data from each round played into a .csv file located in the agent's round_data directory. Defaults to False. Ex. --export
+* --learn: Train's agent's neural network. Untrained networks will default to a fresh neural network. Defaults to False. Ex. --learn
+* --deterministic: (EXCLUSIVE WITH --learn) Instructs the agent to use strictly the best action instead of sampling top actions. Defaults to False. Ex. --deterministic
+* --nocuda: Disables GPU training. Defaults to False. Ex. --nocuda
+* --clients: Number of game clients the system will run in parallel. When learn is enabled, each client will contribute to the agent's learning. Number of additional clients is hard capped to 1 per 2 CPU cores or 1 per 2gb of available RAM, whichever is lower. Defaults to 1. Ex. --clients 10
+* --mirror: Enables self-play training. The agent will compete against itself and both sides will contribute to training. When resuming training, mirror setting must match first session's setting. The system defaults to playing against DareFightingICE's prepackaged MctsAi23i. Defaults to False. Ex. --mirror
+* --novalidate: Disables training validation client. Defaults to False. Ex. --novalidate
 
-1. Open a terminal and navigate to the OmniAI project folder
-2. Launch the game client located at ~/OmniAI/FightingICE7.1/run-YOUROS(.bat for windows, .sh for linux)
-3. Open a terminal and navigate to the OmniAI project folder
-4. Ensure the virtual environment is activated. (./.venv/Scripts/activate.ps1 for windows // source .venv/bin/activate for linux)
-5. Run the command: python main.py --games x (where x is the desired amount of games to play)
-
-\*\*Optional tags include:
-* --savedata: Saves a csv of frame-by-frame character data to /OmniAI/reports/ each round
-* --deterministic: Tells agent to use strictly best move instead of sampling (EXCLUSIVE WITH --learn)
-* --nocuda: Disables GPU utilization
+### TensorBoard Graphs
 
 ## Help
 
