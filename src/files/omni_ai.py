@@ -80,8 +80,8 @@ class OmniAI(AIInterface):
         self.key = Key()
         self.player_num = player_number
 
-        self.player_index = int(player_number)
-        self.opp_index = int(not player_number)
+        self.player_index = 0 if player_number else 1
+        self.opp_index = 1 - self.player_index
 
         player_max_hp = game_data.max_hps[self.player_index]
         opp_max_hp = game_data.max_hps[self.opp_index]
