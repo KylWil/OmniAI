@@ -76,4 +76,6 @@ This project is open source and covered under the MIT open-source license. See L
 
 Inspiration, code snippets, etc.
 * [FightingICE team from Ritsumeikan University](https://www.ice.ci.ritsumei.ac.jp/~ftgaic/)
+* [DareFightingICE](https://github.com/TeamFightingICE)
+* [BlindAI](https://github.com/TeamFightingICE/BlindAI)
 * [README-Template](https://gist.github.com/DomPizzie/7a5ff55ffa9081f2de27c315f5018afc)
